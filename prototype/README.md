@@ -11,6 +11,8 @@ From the prototype worktree, run `python3 -m http.server 4173 --bind 127.0.0.1 -
 
 The three public variants share the same mock signup. Try **Vul demo in**, tick the age declaration, and select a simulated outcome at checkout. Use the arrows above the page to compare layouts. See [the design pass](DESIGN.md) for decisions and open visual questions.
 
+The [TanStack Start prototype](../start/README.md) follows the selected blue Festival direction and replaces the organiser simulator's visible state with a check-in list and a separate all-registrations view.
+
 Questions for review:
 
 1. Which version would make you want to share the link with your team? Is the minimum team price clear before you reach the form?

@@ -66,10 +66,11 @@
     .stack { display:grid; gap:.85rem; justify-items:start; }
     .section { padding-block:clamp(2rem,6vw,4.5rem); }
     .ball { display:block; width:min(100%,20rem); justify-self:end; }
-    .a-hero { background:var(--pink); --focus:var(--ink); }
+    .a-hero { background:var(--blue); --focus:var(--ink); }
+    .a-hero .ball { --ball-fill:var(--paper); }
     .a-layout { display:grid; grid-template-columns:minmax(0,2.35fr) minmax(0,1fr); align-items:center; gap:clamp(1rem,3vw,2rem); }
     .a-hero .intro { max-width:34rem; }
-    .a-programme { background:var(--blue); }
+    .a-programme { background:var(--paper); }
     .a-programme .wrap { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; }
     .a-programme p { max-width:50ch; }
     .arrival { padding-block:1.5rem; }
@@ -143,8 +144,9 @@
             <p class="small"><strong><span class="age-tag">18+</span> · Minimaal 7 spelers · € 25 per persoon</strong></p>
           </div>
           <svg class="ball" viewBox="0 0 160 160" aria-hidden="true" fill="none">
-            <circle cx="80" cy="80" r="78" fill="var(--blue)" stroke="var(--ink)" stroke-width="4"/>
+            <circle cx="80" cy="80" r="78" fill="var(--ball-fill, var(--blue))" stroke="var(--ink)" stroke-width="4"/>
             <path d="M25 26c44 10 73 52 72 131M131 22C109 42 108 92 149 117M5 95c41-30 75-29 148-34M52 152c20-32 50-50 97-54" stroke="var(--ink)" stroke-width="4"/>
+            <circle cx="120" cy="36" r="8" fill="var(--pink)"/>
           </svg>
         </div>
       </header>
