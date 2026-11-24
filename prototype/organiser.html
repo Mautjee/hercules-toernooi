@@ -1,0 +1,1348 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Prototype · Organisator &amp; betalingen · Hercules Toernooi</title>
+<style>
+  :root {
+    --ink: #141122;
+    --paper: #f7f6fa;
+    --card: #ffffff;
+    --muted: #5f5b6d;
+    --line: #dedad2;
+    --accent: #6428FF;
+    --accent-soft: #f0ebff;
+    --good: #0d6438;
+    --good-soft: #e4f7e9;
+    --warn: #7d4d00;
+    --warn-soft: #fff1d2;
+    --bad: #9d2020;
+    --bad-soft: #ffe8e5;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 9rem; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 1rem/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  h1, h2, h3, p { margin: 0; }
+  h1, h2, h3 { line-height: 1.2; text-wrap: balance; }
+  h1 { font-size: clamp(1.55rem, 3vw, 2rem); letter-spacing: -.03em; }
+  h2 { font-size: 1.4rem; letter-spacing: -.02em; }
+  h3 { font-size: 1rem; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .88em; }
+  .wrap { width: min(100% - 2rem, 66rem); margin-inline: auto; padding: 2rem 0 4rem; }
+  .proto { margin-top: .28rem; color: var(--muted); font-size: .875rem; }
+  .lede { max-width: 65ch; margin-top: .6rem; }
+  .jump { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--accent); font-weight: 700; text-underline-offset: .2em; }
+  .jump:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .desk-title { margin-top: .65rem; }
+  .card {
+    margin-top: 1.25rem;
+    padding: 1.35rem;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: .75rem;
+  }
+  .hint { margin-top: .25rem; color: var(--muted); font-size: .88rem; }
+  .notice {
+    position: sticky;
+    top: .5rem;
+    z-index: 20;
+    margin-top: 1.25rem;
+    padding: .85rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: .35rem;
+    background: var(--card);
+  }
+  .notice.good { background: var(--good-soft); }
+  .notice.warn { background: var(--warn-soft); }
+  .notice.error { background: var(--bad-soft); }
+  .notice-title { font-weight: 800; }
+  .notice-detail { margin-top: .15rem; color: #34303f; font-size: .92rem; }
+  .fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: .9rem 1.4rem;
+    margin: 1rem 0 0;
+  }
+  .field { min-width: 0; }
+  .field.wide { grid-column: 1 / -1; }
+  dt {
+    color: var(--muted);
+    font-size: .875rem;
+    font-weight: 700;
+  }
+  dd { margin: .15rem 0 0; font-weight: 650; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .sub {
+    display: block;
+    margin-top: .15rem;
+    color: var(--muted);
+    font-size: .84rem;
+    font-weight: 400;
+    line-height: 1.4;
+  }
+  .sub.alert { color: var(--warn); }
+  .badge {
+    display: inline-block;
+    border-radius: 999px;
+    padding: .08rem .5rem;
+    font-size: .76rem;
+    font-weight: 800;
+    letter-spacing: .01em;
+    white-space: nowrap;
+  }
+  .badge.good { background: var(--good-soft); color: var(--good); }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); }
+  .badge.bad { background: var(--bad-soft); color: var(--bad); }
+  .badge.neutral { background: #eeede9; color: #4f4b59; }
+  .subhead {
+    margin-top: 1.35rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--line);
+  }
+  .desk {
+    margin-top: .6rem;
+    padding: .8rem .9rem;
+    border-radius: .35rem;
+    background: var(--paper);
+  }
+  .desk-team {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .6rem;
+  }
+  .empty { color: var(--muted); font-size: .92rem; }
+  .history { list-style: none; margin: .6rem 0 0; padding: 0; }
+  .history li {
+    display: flex;
+    gap: .8rem;
+    padding: .5rem 0;
+    border-top: 1px solid var(--line);
+    font-size: .9rem;
+  }
+  .history li:first-child { border-top: 0; }
+  .history time { flex: 0 0 4.5rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .footnote { margin-top: .55rem; color: var(--muted); font-size: .8rem; }
+  .subtle { border-top: 1px solid var(--line); margin-top: 1.1rem; padding-top: 1.1rem; }
+  .group + .group { margin-top: 1.1rem; padding-top: 1.1rem; border-top: 1px solid var(--line); }
+  .group h3 { margin-bottom: .55rem; }
+  .buttons { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: .55rem .85rem;
+    border: 1px solid var(--accent);
+    border-radius: .45rem;
+    background: var(--accent);
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+  }
+  .btn:hover { background: #5318e6; }
+  .btn.secondary { background: #fff; color: var(--accent); }
+  .btn.secondary:hover { background: var(--accent-soft); }
+  .btn.small { min-height: 2.25rem; padding: .35rem .65rem; font-size: .85rem; }
+  button:disabled {
+    border-color: var(--line) !important;
+    background: #f2f1ec !important;
+    color: #a09c94 !important;
+    cursor: not-allowed;
+  }
+  button:focus-visible, input:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+  }
+  .inline-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: .75rem;
+    margin-top: .8rem;
+    padding: .8rem;
+    border: 1px solid var(--line);
+    border-radius: .55rem;
+    background: #fbfaf5;
+  }
+  .inline-form label { display: grid; gap: .2rem; font-size: .8rem; font-weight: 700; }
+  .inline-form input[type="number"] {
+    width: 7rem;
+    min-height: 2.6rem;
+    padding: .45rem .55rem;
+    border: 1px solid #a9a49a;
+    border-radius: .35rem;
+    background: #fff;
+    font: inherit;
+  }
+  .check-label {
+    display: flex !important;
+    align-items: center;
+    gap: .4rem;
+    min-height: 2.6rem;
+    font-weight: 600 !important;
+  }
+  .check-label input { width: 1.15rem; height: 1.15rem; accent-color: var(--accent); }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+    margin-top: .8rem;
+    padding-bottom: .8rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .tab {
+    min-height: 2.5rem;
+    padding: .45rem .75rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    font-size: .9rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .tab[aria-selected="true"] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #fff;
+  }
+  .tab:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .panel { padding-top: .9rem; }
+  .panel h3 { font-size: 1.05rem; }
+  .scenario-desc { margin-top: .35rem; max-width: 65ch; color: #34303f; font-size: .94rem; }
+  .progress { margin-top: .8rem; color: var(--muted); font-size: .875rem; font-weight: 700; }
+  .steps { list-style: none; display: grid; gap: .5rem; margin: .6rem 0 0; padding: 0; }
+  .step { display: flex; align-items: center; gap: .65rem; scroll-margin-top: 9rem; }
+  .step-num {
+    display: grid;
+    place-items: center;
+    flex: 0 0 1.6rem;
+    width: 1.6rem;
+    height: 1.6rem;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    color: var(--muted);
+    font-size: .74rem;
+    font-weight: 800;
+  }
+  .step.done .step-num { border-color: transparent; background: var(--good-soft); color: var(--good); }
+  .step.current .step-num { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .step.future { color: var(--muted); }
+  .step-label { font-size: .92rem; }
+  .step.current .btn { flex: 1 1 auto; width: auto; min-width: 0; }
+  .done-note { margin-top: .8rem; padding: .6rem .75rem; background: var(--good-soft); border-radius: .4rem; color: var(--good); font-size: .9rem; }
+  .restart { margin-top: .9rem; }
+  .footer { margin-top: 1.5rem; color: var(--muted); font-size: .8rem; }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  [hidden] { display: none !important; }
+  @media (max-width: 40rem) {
+    .wrap { width: min(100% - 2rem, 66rem); padding-top: 1.1rem; }
+    .card { padding: 1rem; }
+    .notice { top: .35rem; }
+    .history li { display: block; }
+    .history time { display: block; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Organisator &amp; betalingen</h1>
+    <p class="proto">Hercules 2027 · Prototype met fictieve gegevens</p>
+    <p class="lede">Kun je aan de balie zien wie er is, wat het team oorspronkelijk betaalde en wat nog aandacht vraagt? Probeer het met late betalingen, wijzigingen en annuleringen.</p>
+    <a class="jump" href="#scenario-title">Naar de scenario’s</a>
+  </header>
+
+  <div id="notice" class="notice" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <main>
+    <section class="card" aria-labelledby="state-title">
+      <h2 id="state-title">Huidige staat</h2>
+      <h3 class="desk-title">Aanmeldbalie</h3>
+      <div id="desk-body" class="desk"></div>
+
+      <h3 class="subhead">Inschrijving en betaling</h3>
+      <dl id="state-fields" class="fields"></dl>
+
+      <h3 class="subhead">Wijzigingsgeschiedenis</h3>
+      <div id="history-list"></div>
+      <p class="footnote">Aanmelden bij de balie en undo staan bewust niet in deze geschiedenis.</p>
+    </section>
+
+    <section class="card" aria-labelledby="free-title">
+      <h2 id="free-title">Vrije bediening</h2>
+      <p class="hint">Elke knop stuurt één actie. Een ongeldige actie wordt geweigerd met uitleg en verandert niets.</p>
+
+      <div class="group">
+        <h3>Teamcaptain &amp; betaling</h3>
+        <div class="buttons">
+          <button class="btn secondary" type="button" id="action-open-form">Formulier openen</button>
+          <button class="btn secondary" type="button" id="action-start-checkout">Checkout starten (8 deelnemers)</button>
+          <button class="btn secondary" type="button" id="action-window-end">Betaalvenster laten verstrijken</button>
+          <button class="btn secondary" type="button" id="action-paid">Late Mollie-melding: betaald</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>Organisator</h3>
+        <div class="buttons">
+          <button class="btn secondary" type="button" id="action-close">Inschrijving sluiten</button>
+          <button class="btn secondary" type="button" id="action-reopen">Inschrijving heropenen</button>
+          <button class="btn secondary" type="button" id="action-check-in">Aanmelden bij de balie</button>
+          <button class="btn secondary" type="button" id="action-undo-check-in">Check-in ongedaan maken</button>
+          <button class="btn secondary" type="button" id="action-flag-on">Betaalflag openen</button>
+          <button class="btn secondary" type="button" id="action-flag-off">Betaalflag sluiten</button>
+          <button class="btn secondary" type="button" id="action-cancel">Annulering registreren</button>
+        </div>
+
+        <form class="inline-form" id="headcount-form">
+          <label for="headcount-input">Huidig aantal deelnemers
+            <input type="number" id="headcount-input" name="count" min="7" step="1" value="9" inputmode="numeric">
+          </label>
+          <label class="check-label" for="headcount-flag">
+            <input type="checkbox" id="headcount-flag"> Betaalflag aanzetten
+          </label>
+          <button class="btn" type="submit">Aantal opslaan</button>
+        </form>
+      </div>
+
+      <div class="subtle">
+        <button class="btn secondary small" type="button" id="action-reset">Startstaat van dit scenario herstellen</button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="scenario-title">
+      <h2 id="scenario-title">Scenario's</h2>
+      <p class="hint">Elk scenario begint met een schone startstaat. Volg de stappen in volgorde; elke knop voert de echte actie uit.</p>
+      <div id="tabs" class="tabs" role="tablist" aria-label="Scenario's"></div>
+      <div id="scenario-panels"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Prototype voor het bespreken van de logica. Geen echte betalingen, e-mails, opslag of persoonsgegevens. Ververs de pagina om helemaal opnieuw te beginnen.</p>
+  </footer>
+</div>
+
+<script>
+/* =========================================================================
+   PURE MODEL — (state, action) => state.
+   No DOM, no storage, no network. Lift this block out if the rules hold.
+   The Dutch `notice` copy is demo feedback, not domain data.
+   ========================================================================= */
+const HerculesModel = (() => {
+  'use strict';
+
+  const PRICE_PER_PARTICIPANT_CENTS = 2500;
+  const MIN_PARTICIPANTS = 7;
+
+  const euroFormatter = new Intl.NumberFormat('nl-NL', {
+    style: 'currency',
+    currency: 'EUR',
+  });
+
+  const money = (cents) => euroFormatter.format(cents / 100);
+  const people = (count) => `${count} ${count === 1 ? 'deelnemer' : 'deelnemers'}`;
+
+  const SAMPLE_TEAM = {
+    id: 'team_blauwe_ballen',
+    name: 'De Blauwe Ballen',
+    captainName: 'Sanne de Vries',
+    captainEmail: 'sanne.devries@example.com',
+  };
+
+  function makeTeam(overrides) {
+    return {
+      ...SAMPLE_TEAM,
+      status: 'draft',
+      currentParticipantCount: 8,
+      payment: {
+        status: 'none',
+        paidParticipantCount: null,
+        amountCents: null,
+        provider: 'Mollie',
+        reference: null,
+        paidAt: null,
+      },
+      paymentFollowUp: false,
+      checkedIn: false,
+      confirmationEmailsSent: 0,
+      history: [],
+      ...overrides,
+    };
+  }
+
+  function createOrganiserState() {
+    return {
+      organiserName: 'Noor van Dijk',
+      registrationOpen: true,
+      signupFormOpen: false,
+      team: makeTeam({
+        status: 'confirmed',
+        payment: {
+          status: 'paid',
+          paidParticipantCount: 8,
+          amountCents: 8 * PRICE_PER_PARTICIPANT_CENTS,
+          provider: 'Mollie',
+          reference: 'tr_7Kd2mQ',
+          paidAt: '12 mei 2027 · 20:14',
+        },
+        confirmationEmailsSent: 1,
+      }),
+      checkout: null,
+      notice: {
+        tone: 'info',
+        title: 'Bevestigd voorbeeldteam',
+        detail: 'De Blauwe Ballen heeft 8 deelnemers betaald (€200,00). Kies een stap of gebruik de vrije bediening.',
+      },
+    };
+  }
+
+  function createCheckoutState() {
+    return {
+      organiserName: 'Noor van Dijk',
+      registrationOpen: true,
+      signupFormOpen: true,
+      team: makeTeam(),
+      checkout: null,
+      notice: {
+        tone: 'info',
+        title: 'Formulier staat open sinds 17:54',
+        detail: 'De inschrijving is nog open en er loopt nog geen checkout. De eerste stap start de betaling om 17:55.',
+      },
+    };
+  }
+
+  function createInitialState(kind) {
+    return kind === 'checkout' ? createCheckoutState() : createOrganiserState();
+  }
+
+  function withNotice(state, tone, title, detail) {
+    return { ...state, notice: { tone, title, detail } };
+  }
+
+  function reject(state, title, detail) {
+    return withNotice(state, 'error', title, detail);
+  }
+
+  function reduce(state, action) {
+    switch (action.type) {
+      case 'RESET':
+        return createInitialState(action.scenario);
+
+      case 'CLOSE_REGISTRATION': {
+        if (!state.registrationOpen) {
+          return reject(state, 'Inschrijving was al gesloten', 'Er verandert niets.');
+        }
+        return withNotice(
+          { ...state, registrationOpen: false },
+          'good',
+          'Inschrijving gesloten',
+          'Nieuwe checkouts zijn geblokkeerd. Een checkout die al liep blijft geldig, en bevestigde teams blijven bevestigd.'
+        );
+      }
+
+      case 'REOPEN_REGISTRATION': {
+        if (state.registrationOpen) {
+          return reject(state, 'Inschrijving was al open', 'Er verandert niets.');
+        }
+        return withNotice(
+          { ...state, registrationOpen: true },
+          'good',
+          'Inschrijving heropend',
+          'Nieuwe checkouts kunnen weer starten. Bestaande registraties zijn niet gewijzigd.'
+        );
+      }
+
+      case 'OPEN_SIGNUP_FORM': {
+        if (state.team.status === 'confirmed' || state.team.status === 'cancelled') {
+          return reject(state, 'Geen nieuw formulier nodig', 'Dit team heeft al een definitieve inschrijving.');
+        }
+        return withNotice(
+          { ...state, signupFormOpen: true },
+          state.registrationOpen ? 'good' : 'warn',
+          'Inschrijfformulier geopend',
+          state.registrationOpen
+            ? 'De inschrijving is open. Verzenden start een checkout bij Mollie.'
+            : 'Let op: de inschrijving is gesloten. Verzenden start geen checkout.'
+        );
+      }
+
+      case 'SUBMIT_SIGNUP_FORM': {
+        if (!state.registrationOpen) {
+          return reject(
+            state,
+            'Geen checkout gestart',
+            'De inschrijving is gesloten. De server weigert de checkout, ook als dit formulier al vóór sluiting openstond.'
+          );
+        }
+        if (state.team.status === 'confirmed' || state.team.status === 'cancelled') {
+          return reject(state, 'Geen checkout gestart', 'Dit team heeft al een definitieve inschrijving.');
+        }
+        if (state.checkout && state.checkout.status !== 'paid') {
+          const detail = state.checkout.status === 'window_ended'
+            ? `Checkout ${state.checkout.id} is nog niet afgerond: een late betaling kan nog binnenkomen. Er wordt geen tweede checkout gestart.`
+            : `Checkout ${state.checkout.id} wacht nog op een geverifieerde betaling. Er wordt geen tweede checkout gestart.`;
+          return reject(state, 'Geen nieuwe checkout gestart', detail);
+        }
+
+        const count = action.participantCount == null
+          ? state.team.currentParticipantCount
+          : action.participantCount;
+        if (!Number.isInteger(count) || count < MIN_PARTICIPANTS) {
+          return reject(
+            state,
+            'Aantal deelnemers klopt niet',
+            `Gebruik een heel aantal van minimaal ${MIN_PARTICIPANTS} deelnemers.`
+          );
+        }
+
+        const amountCents = count * PRICE_PER_PARTICIPANT_CENTS;
+        const checkout = {
+          id: 'tr_2027_0042',
+          participantCount: count,
+          amountCents,
+          status: 'open',
+          startedAt: action.at || 'nu',
+          windowEndsAt: action.windowEndsAt || null,
+        };
+        const nextTeam = {
+          ...state.team,
+          status: 'awaiting_payment',
+          currentParticipantCount: count,
+          payment: { ...state.team.payment, status: 'pending' },
+        };
+
+        return withNotice(
+          { ...state, checkout, team: nextTeam },
+          'info',
+          'Checkout gestart — nog niet bevestigd',
+          `${people(count)} · ${money(amountCents)}. De inschrijving wordt pas bevestigd als Mollie een betaling van ${money(amountCents)} voor deze checkout als betaald meldt.`
+        );
+      }
+
+      case 'MOLLIE_PAID_NOTIFICATION': {
+        const checkout = state.checkout;
+        if (!checkout) {
+          return reject(
+            state,
+            'Geen betaalmelding om te verwerken',
+            'Er hoort geen checkout bij deze melding. Er is niets bevestigd.'
+          );
+        }
+        if (checkout.status === 'paid') {
+          return withNotice(
+            state,
+            'warn',
+            'Dubbele betaalmelding genegeerd',
+            `Deze betaling was al geverifieerd. Er is geen tweede bevestiging en geen tweede bevestigingsmail verstuurd. Totaal verstuurd: ${state.team.confirmationEmailsSent}.`
+          );
+        }
+        if (state.team.status === 'cancelled') {
+          return reject(state, 'Betaling niet verwerkt', 'Deze inschrijving is geannuleerd.');
+        }
+
+        const paidAmountCents = action.paidAmountCents == null
+          ? checkout.amountCents
+          : action.paidAmountCents;
+        if (paidAmountCents !== checkout.amountCents) {
+          return reject(
+            state,
+            'Betaling niet bevestigd',
+            `Mollie meldt ${money(paidAmountCents)}, maar deze checkout verwacht ${money(checkout.amountCents)}. Het bedrag komt niet overeen.`
+          );
+        }
+
+        const nextCheckout = { ...checkout, status: 'paid', paidAt: action.at || 'nu' };
+        const nextTeam = {
+          ...state.team,
+          status: 'confirmed',
+          currentParticipantCount: checkout.participantCount,
+          payment: {
+            status: 'paid',
+            paidParticipantCount: checkout.participantCount,
+            amountCents: checkout.amountCents,
+            provider: 'Mollie',
+            reference: checkout.id,
+            paidAt: action.at || 'nu',
+          },
+          confirmationEmailsSent: state.team.confirmationEmailsSent + 1,
+        };
+
+        let detail = `${money(checkout.amountCents)} voor ${people(checkout.participantCount)} is geverifieerd. Team bevestigd en één bevestigingsmail verzonden.`;
+        if (!state.registrationOpen && checkout.status === 'window_ended') {
+          detail += ' Dit kon nog doordat de betaling al liep: sluiting en het verlopen venster maken een geverifieerde betaling niet ongeldig.';
+        } else if (!state.registrationOpen) {
+          detail += ' De inschrijving was al gesloten; de lopende checkout mocht nog afronden.';
+        } else if (checkout.status === 'window_ended') {
+          detail += ' Het getoonde betaalvenster was al verlopen; de geverifieerde betaling is leidend.';
+        }
+
+        return withNotice(
+          { ...state, checkout: nextCheckout, team: nextTeam },
+          'good',
+          'Late betaling geverifieerd — team bevestigd',
+          detail
+        );
+      }
+
+      case 'MARK_CHECKOUT_WINDOW_ENDED': {
+        const checkout = state.checkout;
+        if (!checkout) {
+          return reject(state, 'Geen checkout', 'Er loopt geen checkout om te laten verlopen.');
+        }
+        if (checkout.status === 'paid') {
+          return withNotice(state, 'info', 'Betaling was al geverifieerd', 'Het betaalvenster is niet meer relevant.');
+        }
+        if (checkout.status === 'window_ended') {
+          return reject(state, 'Venster was al verlopen', 'Er verandert niets.');
+        }
+        return withNotice(
+          { ...state, checkout: { ...checkout, status: 'window_ended' } },
+          'warn',
+          'Betaalvenster verlopen',
+          'De inschrijving is nog niet bevestigd. Een bankbetaling die al onderweg is, kan later alsnog als betaald binnenkomen.'
+        );
+      }
+
+      case 'SET_HEADCOUNT': {
+        const team = state.team;
+        if (team.status === 'cancelled') {
+          return reject(state, 'Geannuleerde inschrijving', 'Een geannuleerde inschrijving kan niet meer worden gewijzigd.');
+        }
+        if (team.status !== 'confirmed') {
+          return reject(
+            state,
+            'Nog geen bevestigde inschrijving',
+            'Het aantal kan pas na een geverifieerde betaling worden bijgewerkt.'
+          );
+        }
+
+        const count = action.participantCount;
+        if (!Number.isInteger(count) || count < MIN_PARTICIPANTS) {
+          return reject(
+            state,
+            'Aantal deelnemers klopt niet',
+            `Gebruik een heel aantal van minimaal ${MIN_PARTICIPANTS} deelnemers.`
+          );
+        }
+        if (count === team.currentParticipantCount) {
+          return reject(state, 'Aantal is niet gewijzigd', `Het huidige aantal is al ${count}.`);
+        }
+
+        const at = action.at || 'nu';
+        const history = [
+          ...team.history,
+          { kind: 'headcount', from: team.currentParticipantCount, to: count, actor: state.organiserName, at },
+        ];
+        let paymentFollowUp = team.paymentFollowUp;
+        if (action.setPaymentFlag && !paymentFollowUp) {
+          paymentFollowUp = true;
+          history.push({ kind: 'payment_flag', from: false, to: true, actor: state.organiserName, at });
+        }
+
+        const nextTeam = { ...team, currentParticipantCount: count, paymentFollowUp, history };
+        const paidCount = team.payment.paidParticipantCount;
+        const diff = count - paidCount;
+
+        let detail = `Het huidige aantal is ${count}. De originele betaling blijft ${people(paidCount)} · ${money(team.payment.amountCents)}.`;
+        if (diff > 0 && paymentFollowUp) {
+          detail += ` ${money(diff * PRICE_PER_PARTICIPANT_CENTS)} staat open als betaling opvolgen.`;
+        } else if (diff > 0) {
+          detail += ` ${money(diff * PRICE_PER_PARTICIPANT_CENTS)} is nog niet geïnd; de betaalflag is niet aangezet.`;
+        } else if (diff < 0) {
+          detail += ` ${money(Math.abs(diff) * PRICE_PER_PARTICIPANT_CENTS)} is te veel betaald; een terugbetaling verloopt handmatig buiten de app.`;
+        } else {
+          detail += ' Het aantal is weer gelijk aan de betaling; de geschiedenis blijft staan.';
+          if (paymentFollowUp) {
+            detail += ' De betaalflag blijft open tot een organisator hem sluit.';
+          }
+        }
+
+        return withNotice(
+          { ...state, team: nextTeam },
+          diff === 0 && paymentFollowUp ? 'warn' : 'good',
+          diff === 0 && paymentFollowUp ? 'Aantal teruggezet — betaalflag blijft open' : 'Deelnemersaantal bijgewerkt',
+          detail
+        );
+      }
+
+      case 'SET_PAYMENT_FOLLOW_UP': {
+        const team = state.team;
+        if (team.status !== 'confirmed' && team.status !== 'cancelled') {
+          return reject(
+            state,
+            'Geen bevestigde inschrijving',
+            'Een betaalflag hoort bij een bevestigde of geannuleerde inschrijving.'
+          );
+        }
+        if (team.paymentFollowUp === action.open) {
+          return reject(
+            state,
+            'Betaalflag is niet gewijzigd',
+            `De betaalflag staat al ${action.open ? 'open' : 'dicht'}.`
+          );
+        }
+
+        const nextTeam = {
+          ...team,
+          paymentFollowUp: action.open,
+          history: [
+            ...team.history,
+            {
+              kind: 'payment_flag',
+              from: team.paymentFollowUp,
+              to: action.open,
+              actor: state.organiserName,
+              at: action.at || 'nu',
+            },
+          ],
+        };
+
+        return withNotice(
+          { ...state, team: nextTeam },
+          'good',
+          action.open ? 'Betaalflag geopend' : 'Betaalflag gesloten',
+          action.open
+            ? 'Dit staat los van de wijzigingsmarkering. Sluit de flag pas als de betaling buiten de app is afgehandeld.'
+            : 'De wijzigingsmarkering en de geschiedenis blijven staan.'
+        );
+      }
+
+      case 'CHECK_IN': {
+        const team = state.team;
+        if (team.status === 'cancelled') {
+          return reject(
+            state,
+            'Niet op de aanmeldlijst',
+            'Deze inschrijving is geannuleerd en staat niet meer op de actieve aanmeldlijst.'
+          );
+        }
+        if (team.status !== 'confirmed') {
+          return reject(state, 'Nog niet bevestigd', 'Alleen bevestigde teams kunnen bij de balie worden aangemeld.');
+        }
+        if (team.checkedIn) {
+          return reject(state, 'Al aangemeld', 'Dit team staat al als aangemeld.');
+        }
+
+        return withNotice(
+          { ...state, team: { ...team, checkedIn: true } },
+          'good',
+          'Team aangemeld bij de balie',
+          team.paymentFollowUp
+            ? 'De betaalflag blijft zichtbaar en open. Aanmelden verandert niets aan de inschrijving of betaling.'
+            : 'Aanmelden verandert niets aan de inschrijving of betaling. De check-in staat bewust niet in de wijzigingsgeschiedenis.'
+        );
+      }
+
+      case 'UNDO_CHECK_IN': {
+        const team = state.team;
+        if (team.status !== 'confirmed') {
+          return reject(state, 'Niet op de aanmeldlijst', 'Alleen bevestigde teams hebben een check-in.');
+        }
+        if (!team.checkedIn) {
+          return reject(state, 'Niet aangemeld', 'Er is geen check-in om ongedaan te maken.');
+        }
+        return withNotice(
+          { ...state, team: { ...team, checkedIn: false } },
+          'good',
+          'Check-in ongedaan gemaakt',
+          'Het team staat weer als niet aangemeld. Inschrijving en betaling zijn ongewijzigd.'
+        );
+      }
+
+      case 'RECORD_CANCELLATION': {
+        const team = state.team;
+        if (team.status === 'cancelled') {
+          return reject(state, 'Al geannuleerd', 'Deze inschrijving is al geannuleerd.');
+        }
+        if (team.status !== 'confirmed') {
+          return reject(state, 'Nog niet bevestigd', 'Alleen een bevestigde inschrijving kan worden geannuleerd.');
+        }
+
+        const nextTeam = {
+          ...team,
+          status: 'cancelled',
+          checkedIn: false,
+          history: [
+            ...team.history,
+            { kind: 'cancellation', actor: state.organiserName, at: action.at || 'nu' },
+          ],
+        };
+
+        return withNotice(
+          { ...state, team: nextTeam },
+          'good',
+          'Annulering geregistreerd',
+          'Het team staat niet meer op de actieve aanmeldlijst. De originele betaling en bevestigingsmail blijven bewaard; er is geen terugbetaling gedaan.'
+        );
+      }
+
+      default:
+        return reject(state, 'Onbekende actie', 'Dit prototype kent deze actie niet.');
+    }
+  }
+
+  const selectors = {
+    paidParticipantCount(state) {
+      return state.team.payment.status === 'paid' ? state.team.payment.paidParticipantCount : null;
+    },
+    difference(state) {
+      const paid = selectors.paidParticipantCount(state);
+      return paid == null ? null : state.team.currentParticipantCount - paid;
+    },
+    signupChanged(state) {
+      return state.team.history.some((entry) => entry.kind === 'headcount');
+    },
+    headcountEditCount(state) {
+      return state.team.history.filter((entry) => entry.kind === 'headcount').length;
+    },
+    onCheckInList(state) {
+      return state.team.status === 'confirmed';
+    },
+  };
+
+  return {
+    PRICE_PER_PARTICIPANT_CENTS,
+    MIN_PARTICIPANTS,
+    createInitialState,
+    reduce,
+    selectors,
+    money,
+    people,
+  };
+})();
+</script>
+
+<script>
+/* =========================================================================
+   PAGE SHELL — throwaway. Only this block knows about the DOM.
+   ========================================================================= */
+(() => {
+  'use strict';
+
+  const model = HerculesModel;
+
+  const SCENARIOS = [
+    {
+      id: 'late-payment',
+      tab: 'Sluiten tijdens betalen',
+      title: 'Late betaling na sluiting',
+      initial: 'checkout',
+      description:
+        'Een teamcaptain opent om 17:54 het formulier en start om 17:55 een iDEAL-checkout van €200,00 voor 8 deelnemers. Om 18:00 sluit de organisator de inschrijving. Het betaalvenster verstrijkt om 18:10; de Mollie-melding komt pas om 18:12. Kijk wat er gebeurt met de bevestiging, de mail en een formulier dat al openstond.',
+      steps: [
+        {
+          label: '17:55 · Start checkout voor 8 deelnemers (€200,00)',
+          action: { type: 'SUBMIT_SIGNUP_FORM', at: '17:55', windowEndsAt: '18:10' },
+        },
+        {
+          label: '18:00 · Sluit de inschrijving',
+          action: { type: 'CLOSE_REGISTRATION' },
+        },
+        {
+          label: '18:01 · Verstuur het oude formulier nog eens',
+          action: { type: 'SUBMIT_SIGNUP_FORM', at: '18:01' },
+        },
+        {
+          label: '18:10 · Laat het betaalvenster verstrijken',
+          action: { type: 'MARK_CHECKOUT_WINDOW_ENDED' },
+        },
+        {
+          label: '18:12 · Verwerk de late Mollie-melding: betaald',
+          action: { type: 'MOLLIE_PAID_NOTIFICATION', at: '18:12' },
+        },
+        {
+          label: '18:13 · Herhaal dezelfde betaalmelding',
+          action: { type: 'MOLLIE_PAID_NOTIFICATION', at: '18:13' },
+        },
+      ],
+    },
+    {
+      id: 'headcount-return',
+      tab: 'Acht → negen → acht',
+      title: 'Wijzigen, aanmelden en terugzetten',
+      initial: 'organiser',
+      description:
+        'Een teamcaptain vraagt om een negende deelnemer. De organisator verhoogt het huidige aantal en zet de betaalflag, omdat €25,00 nog niet binnen is. Het team meldt zich aan bij de balie terwijl de flag openstaat. Daarna wordt de check-in ongedaan gemaakt en gaat het aantal terug naar acht. Wat blijft er staan?',
+      steps: [
+        {
+          label: 'Verhoog naar 9 deelnemers en zet de betaalflag',
+          action: { type: 'SET_HEADCOUNT', participantCount: 9, setPaymentFlag: true, at: '14:05' },
+        },
+        {
+          label: 'Meld het team aan bij de balie (flag staat open)',
+          action: { type: 'CHECK_IN' },
+        },
+        {
+          label: 'Maak de check-in ongedaan',
+          action: { type: 'UNDO_CHECK_IN' },
+        },
+        {
+          label: 'Zet het huidige aantal terug naar 8',
+          action: { type: 'SET_HEADCOUNT', participantCount: 8, setPaymentFlag: false, at: '14:10' },
+        },
+        {
+          label: 'Sluit de betaalflag (betaald buiten de app)',
+          action: { type: 'SET_PAYMENT_FOLLOW_UP', open: false, at: '14:12' },
+        },
+        {
+          label: 'Meld het team opnieuw aan',
+          action: { type: 'CHECK_IN' },
+        },
+      ],
+    },
+    {
+      id: 'cancellation',
+      tab: 'Goedgekeurde annulering',
+      title: 'Annuleren zonder de betaling te wissen',
+      initial: 'organiser',
+      description:
+        'Een teamcaptain vraagt om annulering en de organisator keurt dat goed. Het team verdwijnt van de actieve aanmeldlijst. De oorspronkelijke betaling en bevestigingsmail blijven staan; er wordt niets automatisch terugbetaald.',
+      steps: [
+        {
+          label: 'Meld het team aan bij de balie',
+          action: { type: 'CHECK_IN' },
+        },
+        {
+          label: 'Registreer de goedgekeurde annulering',
+          action: { type: 'RECORD_CANCELLATION', at: '15:04' },
+        },
+        {
+          label: 'Probeer het geannuleerde team opnieuw aan te melden',
+          action: { type: 'CHECK_IN' },
+        },
+      ],
+    },
+  ];
+
+  const els = {
+    notice: document.getElementById('notice'),
+    stateFields: document.getElementById('state-fields'),
+    history: document.getElementById('history-list'),
+    desk: document.getElementById('desk-body'),
+    tabs: document.getElementById('tabs'),
+    panels: document.getElementById('scenario-panels'),
+    headcountForm: document.getElementById('headcount-form'),
+    headcountInput: document.getElementById('headcount-input'),
+    headcountFlag: document.getElementById('headcount-flag'),
+  };
+
+  let activeScenarioId = SCENARIOS[0].id;
+  let state = model.createInitialState(getScenario(activeScenarioId).initial);
+  const progress = Object.fromEntries(SCENARIOS.map((scenario) => [scenario.id, 0]));
+
+  function getScenario(id) {
+    return SCENARIOS.find((scenario) => scenario.id === id) || SCENARIOS[0];
+  }
+
+  function esc(value) {
+    return String(value)
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#39;');
+  }
+
+  function badge(text, tone) {
+    return `<span class="badge ${tone}">${esc(text)}</span>`;
+  }
+
+  function nowStamp() {
+    const now = new Date();
+    const day = now.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' });
+    const time = now.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+    return `${day} · ${time}`;
+  }
+
+  function buildScenarios() {
+    els.tabs.innerHTML = SCENARIOS.map((scenario) => `
+      <button class="tab" type="button" role="tab" id="tab-${scenario.id}"
+        aria-selected="false" aria-controls="panel-${scenario.id}" tabindex="-1">${esc(scenario.tab)}</button>
+    `).join('');
+
+    els.panels.innerHTML = SCENARIOS.map((scenario) => `
+      <div class="panel" role="tabpanel" id="panel-${scenario.id}" aria-labelledby="tab-${scenario.id}" hidden></div>
+    `).join('');
+  }
+
+  function switchScenario(id) {
+    activeScenarioId = id;
+    progress[id] = 0;
+    state = model.reduce(state, { type: 'RESET', scenario: getScenario(id).initial });
+    render();
+  }
+
+  function restartActiveScenario() {
+    switchScenario(activeScenarioId);
+  }
+
+  function dispatch(action) {
+    state = model.reduce(state, action);
+    render();
+  }
+
+  function runStep(id, index) {
+    const scenario = getScenario(id);
+    if (id !== activeScenarioId) return;
+    if (index !== progress[id]) return;
+    const step = scenario.steps[index];
+    if (!step) return;
+
+    state = model.reduce(state, step.action);
+    progress[id] = index + 1;
+    render();
+
+    const next = document.querySelector(`#panel-${id} [data-step="${index + 1}"]`);
+    if (next) {
+      next.focus();
+    } else {
+      const restart = document.querySelector(`#panel-${id} [data-restart]`);
+      if (restart) restart.focus();
+    }
+  }
+
+  function updateTabs() {
+    SCENARIOS.forEach((scenario) => {
+      const tab = document.getElementById(`tab-${scenario.id}`);
+      const panel = document.getElementById(`panel-${scenario.id}`);
+      const selected = scenario.id === activeScenarioId;
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      panel.hidden = !selected;
+    });
+  }
+
+  function renderState() {
+    const team = state.team;
+    const payment = team.payment;
+    const diff = model.selectors.difference(state);
+    const signupChanged = model.selectors.signupChanged(state);
+    const editCount = model.selectors.headcountEditCount(state);
+    const checkout = state.checkout;
+
+    const statusInfo = {
+      draft: ['Concept', 'neutral'],
+      awaiting_payment: ['Wacht op betaling', 'warn'],
+      confirmed: ['Bevestigd', 'good'],
+      cancelled: ['Geannuleerd', 'bad'],
+    }[team.status];
+
+    const registrationField = state.registrationOpen
+      ? `${badge('Open', 'good')}<span class="sub">Nieuwe checkouts zijn toegestaan.</span>`
+      : `${badge('Gesloten', 'warn')}<span class="sub">Nieuwe checkouts zijn geblokkeerd; lopende checkouts blijven geldig.</span>`;
+
+    const formField = state.signupFormOpen
+      ? `${badge('Ja', 'good')}<span class="sub">Een oude tab kan nog openstaan. Verzenden controleert de sluiting opnieuw op de server.</span>`
+      : `${badge('Nee', 'neutral')}<span class="sub">Geen formulier open.</span>`;
+
+    const paymentField = payment.status === 'paid'
+      ? `${model.people(payment.paidParticipantCount)} · ${model.money(payment.amountCents)}
+         <span class="sub">${esc(payment.provider)} · betaald ${esc(payment.paidAt)} · ${esc(payment.reference)}</span>`
+      : `Nog geen betaling
+         <span class="sub">Een inschrijving is pas bevestigd na een geverifieerde Mollie-betaling.</span>`;
+
+    const diffField = diff === null
+      ? '—'
+      : diff === 0
+        ? 'Gelijk aan de betaling'
+        : diff > 0
+          ? `+${diff} ${diff === 1 ? 'deelnemer' : 'deelnemers'} · ${model.money(diff * model.PRICE_PER_PARTICIPANT_CENTS)} nog te ontvangen`
+          : `−${Math.abs(diff)} ${Math.abs(diff) === 1 ? 'deelnemer' : 'deelnemers'} · ${model.money(Math.abs(diff) * model.PRICE_PER_PARTICIPANT_CENTS)} te veel betaald (handmatig)`;
+
+    const changedField = signupChanged
+      ? `${badge('Ja', 'warn')}<span class="sub">${editCount} aantalwijziging${editCount === 1 ? '' : 'en'} in de geschiedenis. Blijft ja, ook als het aantal terugkeert.</span>`
+      : `${badge('Nee', 'neutral')}<span class="sub">Nog geen aantalwijziging.</span>`;
+
+    let flagSub = 'Geen openstaande betalingsopvolging.';
+    if (team.paymentFollowUp) {
+      flagSub = diff === 0
+        ? 'Het aantal is weer gelijk aan de betaling, maar de flag blijft open. Het model bewaart geen bedrag of reden bij de flag.'
+        : 'Los van de wijzigingsmarkering. Sluit pas na afhandeling buiten de app.';
+    }
+    const flagField = `${badge(team.paymentFollowUp ? 'Open' : 'Nee', team.paymentFollowUp ? 'warn' : 'neutral')}<span class="sub${team.paymentFollowUp && diff === 0 ? ' alert' : ''}">${flagSub}</span>`;
+
+    let checkinField;
+    if (team.status === 'cancelled') {
+      checkinField = `${badge('Niet op de lijst', 'bad')}<span class="sub">Geannuleerd; alleen zichtbaar bij Alle inschrijvingen.</span>`;
+    } else if (!model.selectors.onCheckInList(state)) {
+      checkinField = `${badge('Niet op de lijst', 'neutral')}<span class="sub">Alleen bevestigde teams staan op de actieve aanmeldlijst.</span>`;
+    } else {
+      checkinField = `${badge(team.checkedIn ? 'Aangemeld' : 'Niet aangemeld', team.checkedIn ? 'good' : 'neutral')}
+        <span class="sub">${team.checkedIn ? 'De teamcaptain heeft zich gemeld.' : 'Wacht op de teamcaptain bij de balie.'}</span>`;
+    }
+
+    const emailField = `${team.confirmationEmailsSent}
+      <span class="sub">Alleen na een geverifieerde betaling; dubbele meldingen sturen niets extra.</span>`;
+
+    let checkoutField;
+    if (!checkout) {
+      checkoutField = `Geen checkout<span class="sub">Er is nog geen betaling gestart.</span>`;
+    } else {
+      const checkoutInfo = {
+        open: ['Wacht op betaling', 'warn'],
+        window_ended: ['Venster verlopen', 'warn'],
+        paid: ['Betaald en geverifieerd', 'good'],
+      }[checkout.status];
+      checkoutField = `${badge(checkoutInfo[0], checkoutInfo[1])}
+        <span class="sub"><code>${esc(checkout.id)}</code> · ${model.people(checkout.participantCount)} · ${model.money(checkout.amountCents)} · gestart ${esc(checkout.startedAt)}${checkout.windowEndsAt ? ` · venster tot ${esc(checkout.windowEndsAt)}` : ' · Mollie-venster 15 min'}</span>`;
+    }
+
+    let allEntriesField;
+    if (team.status === 'confirmed') {
+      allEntriesField = `${badge('1 rij', 'neutral')}<span class="sub">Bevestigd. Staat ook op de actieve aanmeldlijst.</span>`;
+    } else if (team.status === 'cancelled') {
+      allEntriesField = `${badge('1 rij', 'neutral')}<span class="sub">Geannuleerd. Blijft zichtbaar, maar niet op de aanmeldlijst.</span>`;
+    } else if (team.status === 'awaiting_payment') {
+      allEntriesField = `${badge('1 rij', 'neutral')}<span class="sub">Wacht op betaling. Nog niet op de aanmeldlijst.</span>`;
+    } else {
+      allEntriesField = `${badge('0 rijen', 'neutral')}<span class="sub">Nog geen inschrijving; alleen een geopend formulier.</span>`;
+    }
+
+    const fields = [
+      ['Inschrijving', registrationField],
+      ['Openstaand formulier', formField],
+      ['Team', `${esc(team.name)}<span class="sub">Team-ID ${esc(team.id)}</span>`],
+      ['Teamcaptain', `${esc(team.captainName)}<span class="sub">${esc(team.captainEmail)}</span>`],
+      ['Organisator', `${esc(state.organiserName)}<span class="sub">Mockaccount · wijzigingen worden op naam vastgelegd.</span>`],
+      ['Registratiestatus', badge(statusInfo[0], statusInfo[1])],
+      ['Originele betaling', paymentField, 'wide'],
+      ['Huidig aantal deelnemers', `${model.people(team.currentParticipantCount)}<span class="sub">Verwacht op de toernooidag.</span>`],
+      ['Verschil met betaling', diffField],
+      ['Inschrijving gewijzigd', changedField],
+      ['Betaling opvolgen', flagField],
+      ['Check-in', checkinField],
+      ['Bevestigingsmails', emailField],
+      ['Checkout in deze sessie', checkoutField, 'wide'],
+      ['Alle inschrijvingen', allEntriesField],
+    ];
+
+    els.stateFields.innerHTML = fields.map(([label, value, extraClass]) => `
+      <div class="field ${extraClass || ''}">
+        <dt>${label}</dt>
+        <dd>${value}</dd>
+      </div>
+    `).join('');
+
+    renderDesk();
+    renderHistory();
+  }
+
+  function renderDesk() {
+    const team = state.team;
+    if (team.status === 'confirmed') {
+      els.desk.innerHTML = `
+        <div class="desk-team">
+          <div>
+            <strong>${esc(team.name)}</strong>
+            <span class="sub">${model.people(team.currentParticipantCount)} · ${team.paymentFollowUp ? 'betaalflag open' : 'geen betaalflag'}</span>
+          </div>
+          ${badge(team.checkedIn ? 'Aangemeld' : 'Niet aangemeld', team.checkedIn ? 'good' : 'neutral')}
+        </div>`;
+    } else if (team.status === 'cancelled') {
+      els.desk.innerHTML = `
+        <p class="empty">Geen team op de actieve aanmeldlijst.</p>
+        <p class="hint">De geannuleerde inschrijving en de originele betaling blijven bewaard bij Alle inschrijvingen.</p>`;
+    } else if (team.status === 'awaiting_payment') {
+      els.desk.innerHTML = `
+        <p class="empty">Nog geen team op de actieve aanmeldlijst.</p>
+        <p class="hint">De checkout is nog niet bevestigd. Pas na een geverifieerde betaling verschijnt het team hier.</p>`;
+    } else {
+      els.desk.innerHTML = `<p class="empty">Nog geen team op de actieve aanmeldlijst.</p>`;
+    }
+  }
+
+  function renderHistory() {
+    const history = state.team.history;
+    if (!history.length) {
+      els.history.innerHTML = `<p class="empty">Nog geen wijzigingen.</p>`;
+      return;
+    }
+    els.history.innerHTML = `<ol class="history">${history.map((entry) => `
+      <li>
+        <time>${esc(entry.at)}</time>
+        <span>${historyText(entry)}</span>
+      </li>
+    `).join('')}</ol>`;
+  }
+
+  function historyText(entry) {
+    if (entry.kind === 'headcount') {
+      return `<strong>${esc(entry.actor)}</strong> · deelnemersaantal ${entry.from} → ${entry.to}`;
+    }
+    if (entry.kind === 'payment_flag') {
+      return `<strong>${esc(entry.actor)}</strong> · betaling opvolgen ${entry.to ? 'geopend' : 'gesloten'}`;
+    }
+    if (entry.kind === 'cancellation') {
+      return `<strong>${esc(entry.actor)}</strong> · inschrijving geannuleerd na goedgekeurd verzoek`;
+    }
+    return '';
+  }
+
+  function renderNotice() {
+    const notice = state.notice;
+    els.notice.className = `notice ${notice.tone}`;
+    els.notice.innerHTML = `
+      <p class="notice-title">${esc(notice.title)}</p>
+      <p class="notice-detail">${esc(notice.detail)}</p>`;
+  }
+
+  function renderPanel() {
+    const scenario = getScenario(activeScenarioId);
+    const panel = document.getElementById(`panel-${scenario.id}`);
+    const done = progress[scenario.id];
+    const total = scenario.steps.length;
+
+    const steps = scenario.steps.map((step, index) => {
+      const stateClass = index < done ? 'done' : index === done ? 'current' : 'future';
+      return `
+        <li class="step ${stateClass}" ${index === done ? 'aria-current="step"' : ''}>
+          <span class="step-num" aria-hidden="true">${index < done ? '✓' : index + 1}</span>
+          ${index === done
+            ? `<button class="btn step-btn" type="button" data-scenario="${scenario.id}" data-step="${index}">${esc(step.label)}</button>`
+            : `<span class="step-label">${esc(step.label)}${index < done ? '<span class="sr-only"> (gedaan)</span>' : ''}</span>`}
+        </li>`;
+    }).join('');
+
+    panel.innerHTML = `
+      <h3>${esc(scenario.title)}</h3>
+      <p class="scenario-desc">${esc(scenario.description)}</p>
+      <p class="progress">${done < total ? `Stap ${done + 1} van ${total}` : 'Scenario afgerond'}</p>
+      <ol class="steps">${steps}</ol>
+      ${done === total ? '<p class="done-note">Alle stappen gedaan. De staat hierboven is het eindresultaat.</p>' : ''}
+      <button class="btn secondary restart" type="button" data-restart="${scenario.id}">Herstart dit scenario</button>`;
+  }
+
+  function render() {
+    updateTabs();
+    renderNotice();
+    renderState();
+    renderPanel();
+  }
+
+  /* ---------- events ---------- */
+
+  els.tabs.addEventListener('click', (event) => {
+    const tab = event.target.closest('[role="tab"]');
+    if (!tab) return;
+    const id = tab.id.replace('tab-', '');
+    if (id !== activeScenarioId) switchScenario(id);
+  });
+
+  els.tabs.addEventListener('keydown', (event) => {
+    const tabs = [...els.tabs.querySelectorAll('[role="tab"]')];
+    const currentIndex = tabs.findIndex((tab) => tab.id === `tab-${activeScenarioId}`);
+    let nextIndex = null;
+    if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % tabs.length;
+    else if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = tabs.length - 1;
+    if (nextIndex == null) return;
+    event.preventDefault();
+    const nextTab = tabs[nextIndex];
+    switchScenario(nextTab.id.replace('tab-', ''));
+    nextTab.focus();
+  });
+
+  els.panels.addEventListener('click', (event) => {
+    const stepButton = event.target.closest('[data-step]');
+    if (stepButton) {
+      runStep(stepButton.dataset.scenario, Number(stepButton.dataset.step));
+      return;
+    }
+    const restartButton = event.target.closest('[data-restart]');
+    if (restartButton) {
+      const id = restartButton.dataset.restart;
+      switchScenario(id);
+      const firstStep = document.querySelector(`#panel-${id} [data-step="0"]`);
+      if (firstStep) firstStep.focus();
+    }
+  });
+
+  document.getElementById('action-open-form').addEventListener('click', () => {
+    dispatch({ type: 'OPEN_SIGNUP_FORM' });
+  });
+
+  document.getElementById('action-start-checkout').addEventListener('click', () => {
+    dispatch({ type: 'SUBMIT_SIGNUP_FORM', at: nowStamp() });
+  });
+
+  document.getElementById('action-window-end').addEventListener('click', () => {
+    dispatch({ type: 'MARK_CHECKOUT_WINDOW_ENDED' });
+  });
+
+  document.getElementById('action-paid').addEventListener('click', () => {
+    dispatch({ type: 'MOLLIE_PAID_NOTIFICATION', at: nowStamp() });
+  });
+
+  document.getElementById('action-close').addEventListener('click', () => {
+    dispatch({ type: 'CLOSE_REGISTRATION' });
+  });
+
+  document.getElementById('action-reopen').addEventListener('click', () => {
+    dispatch({ type: 'REOPEN_REGISTRATION' });
+  });
+
+  document.getElementById('action-check-in').addEventListener('click', () => {
+    dispatch({ type: 'CHECK_IN' });
+  });
+
+  document.getElementById('action-undo-check-in').addEventListener('click', () => {
+    dispatch({ type: 'UNDO_CHECK_IN' });
+  });
+
+  document.getElementById('action-flag-on').addEventListener('click', () => {
+    dispatch({ type: 'SET_PAYMENT_FOLLOW_UP', open: true, at: nowStamp() });
+  });
+
+  document.getElementById('action-flag-off').addEventListener('click', () => {
+    dispatch({ type: 'SET_PAYMENT_FOLLOW_UP', open: false, at: nowStamp() });
+  });
+
+  document.getElementById('action-cancel').addEventListener('click', () => {
+    dispatch({ type: 'RECORD_CANCELLATION', at: nowStamp() });
+  });
+
+  els.headcountForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const count = Number(els.headcountInput.value.trim());
+    dispatch({
+      type: 'SET_HEADCOUNT',
+      participantCount: count,
+      setPaymentFlag: els.headcountFlag.checked,
+      at: nowStamp(),
+    });
+  });
+
+  document.getElementById('action-reset').addEventListener('click', () => {
+    restartActiveScenario();
+  });
+
+  buildScenarios();
+  render();
+})();
+</script>
+</body>
+</html>
