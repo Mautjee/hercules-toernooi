@@ -72,6 +72,37 @@ jobs:
             --cmd /app/server/index.mjs --entrypoint /usr/local/bin/node \
             --label "org.opencontainers.image.revision=$SHA" --output /tmp/image.tar
           /tmp/crane validate --tarball /tmp/image.tar
+          test "$(stat -c %s /tmp/image.tar)" -le 67108864
+      - name: Require registry denial on the rehearsal branch
+        if: github.ref == 'refs/heads/ci/hercules-release'
+        env:
+          SERVER: ${{ github.server_url }}
+          REPO: ${{ github.repository }}
+          AUDIENCE: ${{ vars.FLEET_PUBLISH_AUDIENCE }}
+        run: |
+          node --input-type=module <<'JS'
+          const env = process.env
+          const url = new URL(env.ACTIONS_ID_TOKEN_REQUEST_URL)
+          if (!env.AUDIENCE || url.origin !== env.SERVER || url.protocol !== 'https:') throw Error('Invalid issuer or audience')
+          url.searchParams.set('audience', env.AUDIENCE)
+          const get = (url, authorization) => fetch(url, {
+            headers: { authorization }, redirect: 'error', signal: AbortSignal.timeout(15000)
+          })
+          const token = await get(url, `Bearer ${env.ACTIONS_ID_TOKEN_REQUEST_TOKEN}`)
+          if (!token.ok) throw Error(`OIDC: ${token.status}`)
+          const { value } = await token.json()
+          const claims = JSON.parse(Buffer.from(value.split('.')[1], 'base64url'))
+          if (![claims.aud].flat().includes(env.AUDIENCE) || claims.repository !== env.REPO ||
+              claims.ref !== 'refs/heads/ci/hercules-release' || claims.event_name !== 'push')
+            throw Error('Unexpected rehearsal identity')
+          const endpoint = new URL('/v2/token', env.SERVER)
+          endpoint.searchParams.set('service', 'container_registry')
+          endpoint.searchParams.set('scope', `repository:${env.REPO}:pull,push`)
+          const login = Buffer.from(`${env.REPO.split('/')[0]}:${value}`).toString('base64')
+          const response = await get(endpoint, `Basic ${login}`)
+          if (![401, 403].includes(response.status)) throw Error(`Expected denial, received ${response.status}`)
+          console.log(`Rehearsal branch denied: ${response.status}`)
+          JS
       - name: Check protected head and publish by digest
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         shell: bash
