@@ -31,7 +31,7 @@ jobs:
           HOST=127.0.0.1 PORT=3000 node .output/server/index.mjs &
           pid=$!
           trap 'kill "$pid" || true' EXIT
-          for route in / /organisator; do
+          for route in / '/organisator?view=balie'; do
             curl --retry 5 --retry-connrefused --max-time 15 -fsS "http://127.0.0.1:3000$route" -o /tmp/page
             grep -q 'Prototype · fictieve gegevens' /tmp/page
           done
