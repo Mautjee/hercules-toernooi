@@ -1,0 +1,121 @@
+name: Hercules prototype
+on:
+  push:
+    branches: [main, ci/hercules-release]
+concurrency:
+  group: hercules-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: linux-amd64
+    timeout-minutes: 15
+    container:
+      image: docker.io/library/node:24-bookworm@sha256:2d5b39aa633d9bf2eab1c6fcff0d76f19f9780a26a51b2619f7c7c65abbacb3d
+    steps:
+      - name: Fetch the triggering revision
+        env:
+          SOURCE: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}/archive/${{ github.sha }}.tar.gz
+        run: |
+          set -eu
+          printf 'Authorization: token %s\n' "$FORGEJO_TOKEN" |
+            curl --header @- -fsS --max-time 90 "$SOURCE" -o /tmp/source.tgz
+          tar xzf /tmp/source.tgz --strip-components=1
+      - name: Build and exercise both server-rendered routes
+        run: |
+          set -eu
+          unset FORGEJO_TOKEN GITHUB_TOKEN
+          cd start
+          npm ci --no-fund --no-audit
+          npm run build
+          npm run check
+          HOST=127.0.0.1 PORT=3000 node .output/server/index.mjs &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for route in / /organisator; do
+            curl --retry 5 --retry-connrefused --max-time 15 -fsS "http://127.0.0.1:3000$route" -o /tmp/page
+            grep -q 'Prototype · fictieve gegevens' /tmp/page
+          done
+          mv .output ../app
+      - uses: https://code.forgejo.org/actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5
+        with:
+          name: app
+          path: app/
+          if-no-files-found: error
+          retention-days: 1
+  image:
+    needs: build
+    runs-on: linux-amd64
+    enable-openid-connect: true
+    timeout-minutes: 10
+    container:
+      image: docker.io/library/node:24-bookworm@sha256:2d5b39aa633d9bf2eab1c6fcff0d76f19f9780a26a51b2619f7c7c65abbacb3d
+    steps:
+      - uses: https://code.forgejo.org/actions/download-artifact@9bc31d5ccc31df68ecc42ccf4149144866c47d8a
+        with:
+          name: app
+          path: app
+      - name: Package the Nitro output without executing application code
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          set -eu
+          test -s app/server/index.mjs
+          test -z "$(find app ! -type f ! -type d -print -quit)"
+          curl --proto '=https' -fsSL --max-time 120 https://github.com/google/go-containerregistry/releases/download/v0.22.1/go-containerregistry_Linux_x86_64.tar.gz -o /tmp/tools.tgz
+          echo '0ab7a1d6932a213aed964ce97666c3077fe691c8606413674a8b3e0b9ec4cda0  /tmp/tools.tgz' | sha256sum -c -
+          tar xzf /tmp/tools.tgz -C /tmp crane
+          chmod -R u=rwX,go=rX app
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf /tmp/app.tar app
+          /tmp/crane mutate docker.io/library/node:24-alpine@sha256:315dfd2667ee8871f17e3ff68ceb3712a85c42f50356853103d1d341e7b5fb70 \
+            --platform linux/amd64 --append /tmp/app.tar --user 1000:1000 \
+            --env NODE_ENV=production --env HOST=0.0.0.0 --env PORT=3000 \
+            --cmd /app/server/index.mjs --entrypoint /usr/local/bin/node \
+            --label "org.opencontainers.image.revision=$SHA" --output /tmp/image.tar
+          /tmp/crane validate --tarball /tmp/image.tar
+      - name: Check protected head and publish by digest
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          SERVER: ${{ github.server_url }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          AUDIENCE: ${{ vars.FLEET_PUBLISH_AUDIENCE }}
+        run: |
+          set -euo pipefail
+          : "${AUDIENCE:?Missing publisher audience}"
+          registry=${SERVER#https://}
+          export DOCKER_CONFIG="$(mktemp -d)"
+          trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
+          node --input-type=module <<'JS' | /tmp/crane auth login "$registry" -u "${REPO%/*}" --password-stdin
+          const env = process.env
+          const options = () => ({ redirect: 'error', signal: AbortSignal.timeout(15000) })
+          const branch = await fetch(`${env.SERVER}/api/v1/repos/${env.REPO}/branches/main`, options())
+          if (!branch.ok) throw Error(`Branch lookup: ${branch.status}`)
+          const head = await branch.json()
+          if (head.protected !== true || head.commit?.id !== env.SHA) throw Error('Expected protected main HEAD')
+          const url = new URL(env.ACTIONS_ID_TOKEN_REQUEST_URL)
+          if (url.origin !== env.SERVER || url.protocol !== 'https:') throw Error('Invalid issuer')
+          url.searchParams.set('audience', env.AUDIENCE)
+          const response = await fetch(url, { ...options(), headers: {
+            authorization: `Bearer ${env.ACTIONS_ID_TOKEN_REQUEST_TOKEN}`
+          }})
+          if (!response.ok) throw Error(`Publisher token: ${response.status}`)
+          const { value } = await response.json()
+          if (value?.split('.').length !== 3) throw Error('Missing token')
+          process.stdout.write(value)
+          JS
+          unset ACTIONS_ID_TOKEN_REQUEST_TOKEN ACTIONS_ID_TOKEN_REQUEST_URL
+          image="$registry/$REPO"
+          /tmp/crane push /tmp/image.tar "$image:sha-$SHA" --image-refs /tmp/refs
+          digest=$(/tmp/crane digest "$image:sha-$SHA")
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          grep -Fxq "$image@$digest" /tmp/refs
+          /tmp/crane validate --remote "$image@$digest"
+          printf '%s %s\n' "$SHA" "$digest" > release.txt
+      - uses: https://code.forgejo.org/actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: release
+          path: release.txt
+          if-no-files-found: error
+          retention-days: 30
