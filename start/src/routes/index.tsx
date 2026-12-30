@@ -35,7 +35,7 @@ function Tournament() {
                 <a className="primary" href="/inschrijven">Schrijf je team in!</a>}
             </div>
             <p>{included}</p>
-            <p>Prototype · alleen fictieve gegevens</p>
+            <p>Prototype · fictieve gegevens</p>
           </div>
           <svg className="handball" viewBox="0 0 160 160" aria-hidden="true" fill="none">
             <circle cx="80" cy="80" r="77" fill="var(--white)" stroke="var(--ink)" strokeWidth="5" />
