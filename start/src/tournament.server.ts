@@ -7,7 +7,7 @@ export function readEvent() {
 export async function readPracticalInfo() {
   // An artificial delay makes the streamed document observable in this prototype.
   await new Promise<void>((resolve) => setTimeout(resolve, 650))
-  return 'De captain haalt aan de balie een envelop op met het wedstrijdschema, de consumptiemuntjes en de regels.'
+  return 'De captain haalt bij aankomst aan de balie een envelop op met het wedstrijdschema, de consumptiemuntjes en de spelregels.'
 }
 
 export function readDemoTeams() {

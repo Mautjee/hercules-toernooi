@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { HeadContent, Link, Outlet, Scripts, createRootRoute } from '@tanstack/react-router'
+import { HeadContent, Link, Outlet, Scripts, createRootRoute, useLocation } from '@tanstack/react-router'
 import styles from '../styles.css?url'
 
 export const Route = createRootRoute({
@@ -26,6 +26,9 @@ function RootDocument({ children }: { children: ReactNode }) {
 }
 
 function Layout() {
+  const path = useLocation({ select: location => location.pathname })
+  if (path !== '/organisator') return <Outlet />
+
   return (
     <>
       <nav className="demo-nav" aria-label="Prototype">

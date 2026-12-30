@@ -10,11 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as InschrijvenRouteImport } from './routes/inschrijven'
 import { Route as OrganisatorRouteImport } from './routes/organisator'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InschrijvenRoute = InschrijvenRouteImport.update({
+  id: '/inschrijven',
+  path: '/inschrijven',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OrganisatorRoute = OrganisatorRouteImport.update({
@@ -25,27 +31,31 @@ const OrganisatorRoute = OrganisatorRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/inschrijven': typeof InschrijvenRoute
   '/organisator': typeof OrganisatorRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/inschrijven': typeof InschrijvenRoute
   '/organisator': typeof OrganisatorRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/inschrijven': typeof InschrijvenRoute
   '/organisator': typeof OrganisatorRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/organisator'
+  fullPaths: '/' | '/inschrijven' | '/organisator'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/organisator'
-  id: '__root__' | '/' | '/organisator'
+  to: '/' | '/inschrijven' | '/organisator'
+  id: '__root__' | '/' | '/inschrijven' | '/organisator'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  InschrijvenRoute: typeof InschrijvenRoute
   OrganisatorRoute: typeof OrganisatorRoute
 }
 
@@ -56,6 +66,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/inschrijven': {
+      id: '/inschrijven'
+      path: '/inschrijven'
+      fullPath: '/inschrijven'
+      preLoaderRoute: typeof InschrijvenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/organisator': {
@@ -70,6 +87,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  InschrijvenRoute: InschrijvenRoute,
   OrganisatorRoute: OrganisatorRoute,
 }
 export const routeTree = rootRouteImport
