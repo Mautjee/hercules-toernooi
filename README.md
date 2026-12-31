@@ -2,7 +2,9 @@
 
 The [TanStack Start prototype](start/README.md) uses fictitious data. It does
 not register teams, take payments or save check-ins. [Design studies](prototype/README.md)
-are separate from the deployed site.
+are available at `/designs`. Share a specific layout with
+`/designs?variant=A` (Festival), `?variant=B` (Toernooiposter) or
+`?variant=C` (Ticket eerst). The main page at `/` is the newer design.
 
 GitHub is the source repository. For a release, fetch GitHub `main`, review
 the exact commit (including workflow changes), then fast-forward the Forgejo

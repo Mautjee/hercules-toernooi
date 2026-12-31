@@ -2,7 +2,10 @@
 
 No production code, accounts, payment provider, mailing service, database, or real attendee data. The event logo and Instagram artwork were not available. The lettering and graphics are placeholders, not new branding.
 
-From the prototype worktree, run `python3 -m http.server 4173 --bind 127.0.0.1 --directory prototype`.
+For the shareable comparison use `/designs` on the preview site. The three
+layouts and their licensed font live in `start/public/designs/`. The `landing.html`
+and `assets` links here keep the original local URLs working.
+From the repository root, run `python3 -m http.server 4173 --bind 127.0.0.1 --directory prototype`.
 
 - [Festival](http://127.0.0.1:4173/landing.html?variant=A): atmosphere first, then a bold programme panel.
 - [Tournament poster](http://127.0.0.1:4173/landing.html?variant=B): type-led poster, then a chronological programme.
