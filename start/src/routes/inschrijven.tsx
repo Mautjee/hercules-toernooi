@@ -16,7 +16,7 @@ function Registration() {
   useEffect(() => heading.current?.focus(), [closed])
 
   return (
-    <main className="festival signup">
+    <main className="signup">
       <div className="wrap">
         <h1 tabIndex={-1} ref={heading}>{closed ? 'Inschrijving gesloten' : 'Team inschrijven'}</h1>
         {!closed && <TeamForm />}

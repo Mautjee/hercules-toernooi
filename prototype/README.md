@@ -2,9 +2,7 @@
 
 No production code, accounts, payment provider, mailing service, database, or real attendee data. The event logo and Instagram artwork were not available. The lettering and graphics are placeholders, not new branding.
 
-For the shareable comparison use `/designs` on the preview site. The three
-layouts and their licensed font live in `start/public/designs/`. The `landing.html`
-and `assets` links here keep the original local URLs working.
+These studies are local only. The `assets` link points to the app's licensed font.
 From the repository root, run `python3 -m http.server 4173 --bind 127.0.0.1 --directory prototype`.
 
 - [Festival](http://127.0.0.1:4173/landing.html?variant=A): atmosphere first, then a bold programme panel.
@@ -12,9 +10,9 @@ From the repository root, run `python3 -m http.server 4173 --bind 127.0.0.1 --di
 - [Ticket first](http://127.0.0.1:4173/landing.html?variant=C): price and minimum team total beside the introduction.
 - [Organiser walkthrough](http://127.0.0.1:4173/organiser.html): compare the original payment, current headcount, payment follow-up, and check-in status as they change. This file also opens directly without a server.
 
-The three public variants share the same mock signup. Try **Vul demo in**, tick the age declaration, and select a simulated outcome at checkout. Use the arrows above the page to compare layouts. See [the design pass](DESIGN.md) for decisions and open visual questions.
+The three studies share the same mock signup. Try **Vul demo in**, tick the age declaration, and select a simulated outcome at checkout. Use the arrows above the page to compare layouts. See [the design pass](DESIGN.md) for decisions and open visual questions.
 
-The [TanStack Start prototype](../start/README.md) follows the selected blue Festival direction and replaces the organiser simulator's visible state with a check-in list and a separate all-registrations view.
+The [TanStack Start prototype](../start/README.md) combines the ticket layout with the Festival invitation and replaces the organiser simulator's visible state with a check-in list and a separate all-registrations view.
 
 Questions for review:
 
