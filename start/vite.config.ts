@@ -7,5 +7,15 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   server: { host: '127.0.0.1', port: 3000, strictPort: true },
   resolve: { tsconfigPaths: true },
-  plugins: [tailwind(), tanstackStart(), nitro(), react()],
+  plugins: [
+    tailwind(),
+    tanstackStart(),
+    nitro({
+      routes: {
+        '/designs': './src/retired-designs.ts',
+        '/designs/index.html': './src/retired-designs.ts',
+      },
+    }),
+    react(),
+  ],
 })

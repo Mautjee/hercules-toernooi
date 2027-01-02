@@ -15,57 +15,51 @@ export const Route = createFileRoute('/')({
 function Tournament() {
   const { event, practicalInfo } = Route.useLoaderData()
   const { closed } = Route.useSearch()
-  const price = <>€{event.price} per persoon, dus vanaf €{event.minimum * event.price} per team.</>
+  const minimumTotal = event.minimum * event.price
   const payer = 'De captain betaalt in één keer voor het hele team.'
-  const included = 'Inclusief handbal, avondeten, twee drankjes en feest.'
 
   return (
-    <main className="festival">
-      <header className="hero">
-        <div className="wrap hero-layout">
+    <main className="tournament">
+      <header>
+        <div className="frame">
           <div>
-            <h1><span>Hercules</span> Blauwe Ballen<br />Toernooi</h1>
-            <p className="date">{event.date}</p>
-            <p>{event.location}</p>
-            <p className="intro">Trommel je vrienden op voor handbal en feest. Geen ervaring nodig.</p>
-            <p className="facts"><span>18+</span> voor iedereen, ook de captain</p>
-            <div className="ticket">
-              <p>Minimaal {event.minimum} deelnemers.<br /><strong>{price}</strong><br />{payer}</p>
-              {closed ? <strong>Inschrijving gesloten</strong> :
-                <a className="primary" href="/inschrijven">Schrijf je team in!</a>}
-            </div>
-            <p>{included}</p>
-            <p>Prototype · fictieve gegevens</p>
+            <h1>Blauwe Ballen<br /> Toernooi</h1>
+            <p className="invite">Trommel je vrienden op. Gooi een balletje, eet samen en blijf lekker hangen voor het feest. Kun je niet handballen? Mooi, dat hoeft ook niet.</p>
+            <p><time dateTime="2027-06-19">{event.date}</time>{event.location}</p>
+            <p className="age"><strong>18+</strong> Ook voor de captain</p>
           </div>
-          <svg className="handball" viewBox="0 0 160 160" aria-hidden="true" fill="none">
-            <circle cx="80" cy="80" r="77" fill="var(--white)" stroke="var(--ink)" strokeWidth="5" />
-            <path d="M25 26c44 10 73 52 72 131M131 22C109 42 108 92 149 117M5 95c41-30 75-29 148-34M52 152c20-32 50-50 97-54" stroke="var(--ink)" strokeWidth="4" />
-            <circle cx="120" cy="36" r="8" fill="var(--pink)" />
-          </svg>
+          <aside aria-label="Teaminschrijving">
+            <p><strong className="price">€{event.price}</strong> per persoon</p>
+            <p className="minimum">Minimaal {event.minimum} deelnemers<br />Vanaf €{minimumTotal} per team</p>
+            <p>{payer}</p>
+            {closed ? <strong>Inschrijving gesloten</strong> :
+              <a href="/inschrijven">Schrijf je team in!</a>}
+            <small>Prototype · fictieve gegevens</small>
+          </aside>
         </div>
       </header>
-      <section className="wrap" aria-labelledby="programme">
-        <h2 id="programme">Voorlopig programma</h2>
-        <ol>
-          <li><strong>Aankomst</strong> Meld je bij de balie.</li>
-          <li><strong>Overdag</strong> Handbal voor de lol met vrienden, volwassen familieleden, collega’s of teamgenoten. Bedenk een originele teamnaam en kies als je wilt een leuk thema.</li>
-          <li><strong>Avond</strong> Samen eten, twee drankjes en feest.</li>
-        </ol>
+      <div className="stripe" aria-hidden="true" />
+      <section className="programme" aria-label="Voorlopig programma">
+        <div className="frame">
+          <div><h2>Overdag</h2><p>Handbal voor de lol met vrienden, volwassen familieleden, collega’s of teamgenoten. Bedenk een originele teamnaam en kies als je wilt een thema.</p></div>
+          <div><h2>Inbegrepen</h2><p>Handbal, avondeten, twee drankjes en toegang tot het avondfeest. Het programma is voorlopig.</p></div>
+          <div>
+            <h2>Bij de balie</h2>
+            <Await promise={practicalInfo} fallback={<p>Praktische informatie laden…</p>}>
+              {(info) => <p>{info}</p>}
+            </Await>
+          </div>
+        </div>
       </section>
-      <section className="wrap" aria-labelledby="practical">
-        <h2 id="practical">Praktisch</h2>
-        <strong>{event.location}</strong>
-        <Await promise={practicalInfo} fallback={<p>Praktische informatie laden…</p>}>
-          {(info) => <p>{info}</p>}
-        </Await>
-      </section>
-      <section className="wrap" aria-labelledby="faq">
-        <h2 id="faq">Veelgestelde vragen</h2>
-        <details><summary>Wie kan meedoen?</summary>Iedereen vanaf 18 jaar, ook de captain. Je hebt geen handbalervaring nodig.</details>
-        <details><summary>Hoe groot is een team?</summary>Minimaal {event.minimum} deelnemers.</details>
-        <details><summary>Wat kost het en wat krijg je?</summary>{price} {payer} {included}</details>
-        <details><summary>Waar meld je je?</summary>De captain meldt zich bij de balie van {event.location}.</details>
-        <details><summary>Plannen gewijzigd?</summary>De regels voor wijzigen, annuleren en terugbetaling zijn nog niet bekend.</details>
+      <section className="frame faq" aria-labelledby="questions">
+        <h2 id="questions">Veelgestelde vragen</h2>
+        <div>
+          <details><summary>Wie kan meedoen?</summary><p>Iedereen vanaf 18 jaar, ook de captain. Je hebt geen handbalervaring nodig.</p></details>
+          <details><summary>Hoe groot is een team?</summary><p>Minimaal {event.minimum} deelnemers.</p></details>
+          <details><summary>Wat kost het en wat krijg je?</summary><p>€{event.price} per persoon, dus vanaf €{minimumTotal} per team. {payer} Inclusief handbal, avondeten, twee drankjes en feest.</p></details>
+          <details><summary>Waar meld je je?</summary><p>De captain meldt zich bij de balie van {event.location}.</p></details>
+          <details><summary>Plannen gewijzigd?</summary><p>De regels voor wijzigen, annuleren en terugbetaling zijn nog niet bekend.</p></details>
+        </div>
       </section>
     </main>
   )
